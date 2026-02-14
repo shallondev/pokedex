@@ -4,11 +4,18 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"time"
+
+	"github.com/shallondev/pokedexcli/internal/pokecache"
 )
+
+var pokeCache *pokecache.Cache
 
 func main() {
 	// Creates a scanner
 	scanner := bufio.NewScanner(os.Stdin)
+
+	pokeCache = pokecache.NewCache(5 * time.Minute)
 
 	for {
 		fmt.Print("Pokedex > ")
@@ -29,7 +36,10 @@ func main() {
 				continue
 			}
 
-			err := command.callback()
+			args := []string{}
+			args = words[1:]
+
+			err := command.callback(args...)
 			if err != nil {
 				fmt.Println(err)
 			}
