@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/rand"
 	"net/http"
 	"os"
 	"strings"
@@ -12,9 +13,110 @@ import (
 var nextURL *string = stringPtr("https://pokeapi.co/api/v2/location-area")
 var previousURL *string = nil
 
-// Helper to create a string pointer
+var caughtPokemon = map[string]Pokemon{}
+
 func stringPtr(s string) *string {
 	return &s
+}
+
+func commandPokedex(args ...string) error {
+	fmt.Println("Your Pokedex: ")
+	for _, pokemon := range caughtPokemon {
+		fmt.Println(" -" + pokemon.Name)
+	}
+
+	return nil
+}
+
+func commandInspect(args ...string) error {
+	// Check correct usage
+	if len(args) != 1 {
+		fmt.Println("Usage: catch <Pokemon>")
+		return nil
+	}
+
+	if pokemon, ok := caughtPokemon[args[0]]; ok {
+
+		fmt.Println("Name: " + pokemon.Name)
+		fmt.Println("Height: " + fmt.Sprintf("%d", pokemon.Height))
+		fmt.Println("Weight: " + fmt.Sprintf("%d", pokemon.Weight))
+		fmt.Println("Stats: ")
+		for _, stat := range pokemon.Stats {
+			fmt.Println(" -" + stat.PokeStat.Name)
+		}
+		fmt.Println("Types: ")
+		for _, stat := range pokemon.Types {
+			fmt.Println(" -" + stat.PokeType.Name)
+		}
+
+		return nil
+	}
+
+	fmt.Println(args[0] + " is not yet caught!")
+
+	return nil
+}
+
+func commandCatch(args ...string) error {
+	// Check correct usage
+	if len(args) != 1 {
+		fmt.Println("Usage: catch <Pokemon>")
+		return nil
+	}
+
+	// URL
+	pokemon := args[0]
+	url := "https://pokeapi.co/api/v2/pokemon/" + pokemon
+
+	if cachedData, ok := pokeCache.Get(url); ok {
+		var data Pokemon
+		err := json.Unmarshal(cachedData, &data)
+		if err != nil {
+			return err
+		}
+
+		fmt.Println("Throwing a Pokeball at " + data.Name + "...")
+		if rand.Float64() < (50.0 / float64(data.Experience)) {
+			fmt.Println(data.Name + " was caught!")
+			caughtPokemon[data.Name] = data
+		} else {
+			fmt.Println(data.Name + " escaped!")
+		}
+
+		return nil
+	}
+
+	req, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	defer req.Body.Close()
+
+	// Handle response
+	body, err := io.ReadAll(req.Body)
+	if err != nil {
+		return err
+	}
+
+	pokeCache.Add(url, body)
+
+	// Decode JSON
+	var data Pokemon
+	err = json.Unmarshal(body, &data)
+	if err != nil {
+		return err
+	}
+
+	// Process data
+	fmt.Println("Throwing a Pokeball at " + data.Name + "...")
+	if rand.Float64() < (50.0 / float64(data.Experience)) {
+		fmt.Println(data.Name + " was caught!")
+		caughtPokemon[data.Name] = data
+	} else {
+		fmt.Println(data.Name + " escaped!")
+	}
+
+	return nil
 }
 
 func commandExplore(args ...string) error {

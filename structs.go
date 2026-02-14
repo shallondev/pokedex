@@ -32,6 +32,21 @@ var commands = map[string]cliCommand{
 		description: "Displays all pokemon in a area, ex: explore <area_name>",
 		callback:    commandExplore,
 	},
+	"catch": {
+		name:        "catch",
+		description: "Throws a Pokeball at a Pokemon, ex: catch <Pokemon>",
+		callback:    commandCatch,
+	},
+	"inspect": {
+		name:        "inspect",
+		description: "Inspects a caught pokemon, ex: inspect <Pokemon>",
+		callback:    commandInspect,
+	},
+	"pokedex": {
+		name:        "pokedex",
+		description: "Shows all caught Pokemon",
+		callback:    commandPokedex,
+	},
 }
 
 type LocationResponse struct {
@@ -53,4 +68,25 @@ type PokemonEncounters struct {
 type LocationArea struct {
 	Name       string              `json:"name"`
 	Encounters []PokemonEncounters `json:"pokemon_encounters"`
+}
+
+type Pokemon struct {
+	Experience int     `json:"base_experience"`
+	Name       string  `json:"name"`
+	Height     int     `json:"height"`
+	Weight     int     `json:"weight"`
+	Stats      []Stats `json:"stats"`
+	Types      []Types `json:"types"`
+}
+
+type Stats struct {
+	PokeStat struct {
+		Name string `json:"name"`
+	} `json:"stat"`
+}
+
+type Types struct {
+	PokeType struct {
+		Name string `json:"name"`
+	} `json:"type"`
 }
